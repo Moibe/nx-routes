@@ -1,23 +1,21 @@
 server {
     server_name imagen.splashmix.ink;
-    root /root/code/splashmix_dash/dist;
 
-    # Cache para archivos estáticos (JS/CSS con hash en nombre)
-    location ~* ^/(_app/|assets/).*\.(js|css|png|jpg|jpeg|gif|svg|woff2?)$ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
-    }
-
-    # index.html y archivos estáticos
+    # App SvelteKit (pm2 splashmix-dash). Antes era el sitio estático de dist/.
     location / {
-        try_files $uri $uri/ /index.html;
+        proxy_pass http://127.0.0.1:5100;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Host $host;
     }
 
-    # Política de cache para index.html (no cachear)
-    location = /index.html {
-        expires -1;
-        add_header Cache-Control "public, must-revalidate";
-    }
+    # FaceID sube dos fotos de hasta 10 MB cada una.
+    client_max_body_size 25M;
 
     listen 443 ssl; # managed by Certbot
     ssl_certificate /etc/letsencrypt/live/imagen.splashmix.ink/fullchain.pem; # managed by Certbot
@@ -32,6 +30,7 @@ server {
     } # managed by Certbot
 
     server_name imagen.splashmix.ink;
+
     listen 80;
     return 404; # managed by Certbot
 }
