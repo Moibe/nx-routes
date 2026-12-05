@@ -1,21 +1,42 @@
+# imagen.splashmix.ink: el sitio estático de Splashmix (/var/www/splashmix.ink) desde el 2026-12-05.
+# Antes era la app de imágenes, que ahora vive en splashmix.ink.
 server {
     server_name imagen.splashmix.ink;
 
-    # App SvelteKit (pm2 splashmix-dash). Antes era el sitio estático de dist/.
-    location / {
-        proxy_pass http://127.0.0.1:5100;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header X-Forwarded-Host $host;
+    error_page 404 /404.html;
+
+    location = /404.html {
+        root /var/www/splashmix.ink;
+        internal; # evita el acceso directo
     }
 
-    # FaceID sube dos fotos de hasta 10 MB cada una.
-    client_max_body_size 25M;
+    location /images/ {
+        root /var/www/splashmix.ink;
+    }
+
+    location / {
+        root /var/www/splashmix.ink;
+        try_files $uri $uri/ =404;
+        index index.html;
+    }
+
+    location = /nu_index {
+        root /var/www/splashmix.ink;
+        index nu_index.html;
+    }
+
+    location = /reddit {
+        root /var/www/splashmix.ink;
+        index reddit.html;
+    }
+
+    location = /login {
+        return 301 https://app.splashmix.ink/login$is_args$args;
+    }
+
+    location = /buy {
+        return 301 https://app.splashmix.ink/buy$is_args$args;
+    }
 
     listen 443 ssl; # managed by Certbot
     ssl_certificate /etc/letsencrypt/live/imagen.splashmix.ink/fullchain.pem; # managed by Certbot
