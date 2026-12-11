@@ -7,7 +7,6 @@
 #   sudo certbot --nginx -d delegado-api.moibe.me     ← agrega aquí las líneas "# managed by Certbot"
 
 server {
-    listen 80;
     server_name delegado-api.moibe.me;
 
     location / {
@@ -20,4 +19,25 @@ server {
         proxy_read_timeout 120s;
         proxy_send_timeout 120s;
     }
+
+    listen 443 ssl; # managed by Certbot
+    ssl_certificate /etc/letsencrypt/live/delegado-api.moibe.me/fullchain.pem; # managed by Certbot
+    ssl_certificate_key /etc/letsencrypt/live/delegado-api.moibe.me/privkey.pem; # managed by Certbot
+    include /etc/letsencrypt/options-ssl-nginx.conf; # managed by Certbot
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem; # managed by Certbot
+
+}
+
+
+server {
+    if ($host = delegado-api.moibe.me) {
+        return 301 https://$host$request_uri;
+    } # managed by Certbot
+
+
+    listen 80;
+    server_name delegado-api.moibe.me;
+    return 404; # managed by Certbot
+
+
 }
