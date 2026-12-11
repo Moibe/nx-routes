@@ -1,0 +1,49 @@
+# nx-routes: asistentes.moibe.me → widgets embebibles de Buzzword (host-asistentes) + su API.
+# El nombre de ESTE archivo debe ser EXACTAMENTE el dominio: asistentes.moibe.me
+#
+# - Estáticos: el dist/ que el Action del repo compila y sube con rsync a
+#   /var/www/asistentes.moibe.me (no hay proceso de Node para los widgets).
+# - /api/* → constructor-agente-rag en 127.0.0.1:8077 (pm2), quitando el
+#   prefijo /api: es lo mismo que en CSI hace el proxy de `vite preview`.
+#
+# Las líneas "# managed by Certbot" las agrega certbot al correr en el droplet:
+#     sudo certbot --nginx -d asistentes.moibe.me
+
+server {
+    server_name asistentes.moibe.me;
+    root /var/www/asistentes.moibe.me;
+    index index.html;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    location = /index.html { add_header Cache-Control "no-cache"; }
+    location = /embed/index.html { add_header Cache-Control "no-cache"; }
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # /embed/chat/<slug> y /embed/admin/<slug> los resuelve el router del
+    # cliente: en CSI ese fallback lo hace embedSpaFallback() de vite.config.js,
+    # aquí lo tiene que hacer nginx o devolverían 404.
+    location /embed/ { try_files $uri /embed/index.html; }
+    location / { try_files $uri $uri/ /index.html; }
+
+    location /api/ {
+        rewrite ^/api/(.*)$ /$1 break;   # el backend no conoce el prefijo /api
+        proxy_pass http://127.0.0.1:8077;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # El MiniAdmin del widget también sube documentos y los embebe.
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+    }
+
+    client_max_body_size 50M;
+
+    listen 80;
+}

@@ -1,0 +1,49 @@
+# nx-routes: agentes.moibe.me → panel de Buzzword (buzzword-agentes-ui) + su API.
+# El nombre de ESTE archivo debe ser EXACTAMENTE el dominio: agentes.moibe.me
+#
+# - Estáticos: el dist/ que el Action del repo compila y sube con rsync a
+#   /var/www/agentes.moibe.me (no hay proceso de Node para el panel).
+# - /api/* → constructor-agente-rag en 127.0.0.1:8077 (pm2), quitando el
+#   prefijo /api: es lo mismo que en CSI hace el proxy de `vite preview`.
+#
+# Las líneas "# managed by Certbot" las agrega certbot al correr en el droplet:
+#     sudo certbot --nginx -d agentes.moibe.me
+
+server {
+    server_name agentes.moibe.me;
+    root /var/www/agentes.moibe.me;
+    index index.html;
+
+    # El default sólo comprime text/html y el bundle del panel pesa.
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # index.html sin caché para que un deploy se vea al recargar; los assets
+    # llevan hash en el nombre y pueden cachearse para siempre.
+    location = /index.html { add_header Cache-Control "no-cache"; }
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / { try_files $uri $uri/ /index.html; }
+
+    location /api/ {
+        rewrite ^/api/(.*)$ /$1 break;   # el backend no conoce el prefijo /api
+        proxy_pass http://127.0.0.1:8077;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Embeber un PDF tarda: con el default (60s) da 504 a medio proceso.
+        proxy_read_timeout 600s;
+        proxy_send_timeout 600s;
+    }
+
+    # Los uploads de documentos pasan por aquí; el default (1M) cortaría
+    # cualquier PDF real con un 413.
+    client_max_body_size 50M;
+
+    listen 80;
+}
