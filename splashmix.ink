@@ -14,6 +14,8 @@ server {
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header X-Forwarded-Host $host;
+        # Las imágenes grandes (Face ID con FLUX.3 Klein a 2K) pueden pasar de los 60 s de fábrica.
+        proxy_read_timeout 180s;
     }
 
     # FaceID sube dos fotos de hasta 10 MB cada una.
