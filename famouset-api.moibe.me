@@ -1,0 +1,23 @@
+# nx-routes: ruta de famouset-api.moibe.me → FastAPI en 127.0.0.1:8009 (pm2 `famouset`).
+# El nombre de ESTE archivo debe ser EXACTAMENTE el dominio: famouset-api.moibe.me
+#
+# Primer deploy (en el droplet):
+#   ln -s /etc/nginx/sites-available/famouset-api.moibe.me /etc/nginx/sites-enabled/famouset-api.moibe.me
+#   nginx -t && systemctl reload nginx
+#   sudo certbot --nginx -d famouset-api.moibe.me     ← agrega aquí las líneas "# managed by Certbot"
+
+server {
+    listen 80;
+    server_name famouset-api.moibe.me;
+
+    location / {
+        proxy_pass http://127.0.0.1:8009;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+}
