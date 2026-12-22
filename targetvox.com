@@ -1,25 +1,15 @@
+# APAGADO el 2026-12-22 por decision del dueno. targetvox.com, www, api y admin.targetvox.com ya no
+# llegan a ninguna app: nginx contesta 404 el mismo. La app era commerce-crm (pm2 `commerce-crm`,
+# 127.0.0.1:3100), que quedo detenida; su codigo y sus datos siguen en /root/code/commerce-crm.
+# Se conservan los bloques y los certificados para que el dominio siga contestando con su propio
+# certificado y no caiga en el sitio por defecto de nginx.
+# Para volver a encenderlo: revertir este commit en nx-routes (las rutas anteriores estan en el
+# commit ae339f0) y, en el droplet, `pm2 start commerce-crm` seguido de `pm2 save`.
 server {
     server_name targetvox.com www.targetvox.com api.targetvox.com;
 
-    # Forzar www -> apex para que ORIGIN=https://targetvox.com siempre cuadre
-    if ($host = www.targetvox.com) { return 301 https://targetvox.com$request_uri; }
-
-    # El login/admin solo viven en admin.targetvox.com — en el apex no existen.
-    location = /acceso { return 404; }
-    location = /admin  { return 404; }
-
-    # commerce-crm (SvelteKit adapter-node) bajo pm2 en :3100
-    location / {
-        proxy_pass http://127.0.0.1:3100;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+    # APAGADO: ya no se pasa nada a commerce-crm (127.0.0.1:3100).
+    location / { return 404; }
 
     listen 443 ssl; # managed by Certbot
     ssl_certificate /etc/letsencrypt/live/targetvox.com/fullchain.pem; # managed by Certbot
@@ -42,34 +32,8 @@ server {
 server {
     server_name admin.targetvox.com;
 
-    # Raíz del subdominio: sin cookie de admin -> al login; con cookie -> la app.
-    # (Chequeo de PRESENCIA del cookie; la validez la verifica la app.)
-    location = / {
-        if ($cookie_admin = "") {
-            return 302 /acceso;
-        }
-        proxy_pass http://127.0.0.1:3100;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    location / {
-        proxy_pass http://127.0.0.1:3100;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
+    # APAGADO: el acceso de administracion tampoco llega a commerce-crm.
+    location / { return 404; }
 
     listen 443 ssl; # managed by Certbot
     ssl_certificate /etc/letsencrypt/live/admin.targetvox.com/fullchain.pem; # managed by Certbot
